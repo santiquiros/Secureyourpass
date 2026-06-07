@@ -1,0 +1,10 @@
+colorama
+reportlab
+requests
+scapy
+sqlite3 
+webbrowser 
+platform 
+uuid 
+hashlib 
+gzip
