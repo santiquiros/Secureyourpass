@@ -1,6 +1,6 @@
 <div align="center">
 
-![SecureYourPass Banner](img/banner.png)
+![SecureYourPass Banner](img/WhatsApp%20Image%202026-08-27%20at%2018.50.22.jpeg)
 
 # 🛡️ SecureYourPass
 
