@@ -25,7 +25,7 @@ La primera línea de defensa en ciberseguridad es una contraseña robusta. Sin e
 ## 🎬 Demostración en acción
 
 <p align="center">
-  <video src="img/Secureyourpass.mp4" width="100%" autoplay loop muted playsinline></video>
+  <img src="img/Secureyourpass.gif" width="100%" alt="Demostración SecureYourPass">
 </p>
 
 ---
