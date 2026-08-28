@@ -1,11 +1,11 @@
-import time, sys, json, hashlib, requests
-from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_categoria
+import time, json, hashlib, requests
+from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_categoria, pausa, mostrar_cancelacion
 from colorama import Fore
 from datetime import datetime
 import xml.etree.ElementTree as ET
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
-from utils.db_manager import guardar_historial_ataque
+from utils.db_manager import guardar_historial_ataque, resumen_secreto
 
 
 
@@ -52,7 +52,7 @@ def simular_ataque(contrasena_usuario):
     try:
         borrar_pantalla()
         imprimir_banner()
-        mostrar_categoria("Analizando contraseña: " + AZUL + contrasena_usuario + BLANCO)
+        mostrar_categoria("Analizando contraseña")
 
         print(AZUL + "[*]" + BLANCO + " Analizando filtraciones globales...")
         
@@ -67,6 +67,7 @@ def simular_ataque(contrasena_usuario):
         # Diccionario de resultados con nombres de claves claros en español
         resultado = {
             "contraseña": contrasena_usuario,
+            "resumen": resumen_secreto(contrasena_usuario),
             "encontrada": fue_filtrada,
             "intentos": total_apariciones, # En este contexto, 'intentos' son las apariciones
             "tiempo_total": duracion_total
@@ -87,8 +88,9 @@ def simular_ataque(contrasena_usuario):
         exportar_resultado(resultado)
 
     except KeyboardInterrupt:
-        print(f"\n\tSaliendo del programa...")
-        sys.exit()
+        mostrar_cancelacion("al menú principal")
+        pausa()
+        return
 
 def exportar_resultado(resultado):
     """
@@ -125,10 +127,12 @@ def exportar_resultado(resultado):
             elif opcion == "4":
                 exportar_pdf(resultado, nombre_base)
 
-        input("\nPresiona Enter para volver al menú principal...")
+        pausa("Pulsa Enter para volver al menú principal...")
 
     except KeyboardInterrupt:
-        sys.exit()
+        mostrar_cancelacion("al menú principal")
+        pausa()
+        return
 
 # --- Funciones de exportación con nombres de archivos y variables en español ---
 
@@ -140,7 +144,7 @@ def exportar_txt(datos, nombre_fichero):
     with open(ruta, "w", encoding="utf-8") as archivo:
         archivo.write("REPORTE DE SEGURIDAD - SECUREYOURPASS\n")
         archivo.write("="*38 + "\n")
-        archivo.write(f"Contraseña analizada : {datos['contraseña']}\n")
+        archivo.write(f"Contraseña analizada : {datos['resumen']}\n")
         archivo.write(f"Estado de filtración : {'Vulnerable' if datos['encontrada'] else 'Segura'}\n")
         archivo.write(f"Veces encontrada     : {datos['intentos']}\n")
         archivo.write(f"Tiempo de análisis   : {datos['tiempo_total']:.4f} seg\n")
@@ -151,8 +155,9 @@ def exportar_json(datos, nombre_fichero):
     Exporta el resultado del análisis en formato JSON.
     """
     ruta = f"{nombre_fichero}.json"
+    datos_exportables = {k: v for k, v in datos.items() if k != "contraseña"}
     with open(ruta, "w", encoding="utf-8") as archivo:
-        json.dump(datos, archivo, indent=4, ensure_ascii=False)
+        json.dump(datos_exportables, archivo, indent=4, ensure_ascii=False)
     print(VERDE + "[+]" + BLANCO + f" Datos guardados: {ruta}")
 
 def exportar_xml(datos, nombre_fichero):
@@ -164,7 +169,7 @@ def exportar_xml(datos, nombre_fichero):
         # Creamos la estructura del XML
         raiz = ET.Element("ReporteSeguridad")
         
-        ET.SubElement(raiz, "ContrasenaAnalizada").text = datos["contraseña"]
+        ET.SubElement(raiz, "ContrasenaAnalizada").text = datos["resumen"]
         ET.SubElement(raiz, "FueFiltrada").text = "Sí" if datos["encontrada"] else "No"
         ET.SubElement(raiz, "TotalApariciones").text = str(datos["intentos"])
         ET.SubElement(raiz, "TiempoConsultaSegundos").text = f"{datos['tiempo_total']:.4f}"
@@ -205,7 +210,7 @@ def exportar_pdf(datos, nombre_fichero):
 
         lineas_reporte = [
             f"Fecha del análisis: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
-            f"Contraseña evaluada: {datos['contraseña']}",
+            f"Contraseña evaluada: {datos['resumen']}",
             f"¿Aparece en filtraciones?: {'SÍ - VULNERABLE' if datos['encontrada'] else 'NO - SEGURA'}",
             f"Cantidad de veces detectada: {datos['intentos']}",
             f"Tiempo de respuesta del servidor: {datos['tiempo_total']:.4f} segundos"

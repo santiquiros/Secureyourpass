@@ -1,0 +1,2 @@
+src/features/diccionario.txt filter=lfs diff=lfs merge=lfs -text
+diccionario.txt filter=lfs diff=lfs merge=lfs -text

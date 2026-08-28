@@ -1,13 +1,18 @@
-import os, sys, platform
+import os, platform, re
 from colorama import Fore
-from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_categoria
+from utils.pantalla import (
+    borrar_pantalla, imprimir_banner, mostrar_categoria, pausa,
+    pedir_password_con_mascara, mostrar_exito, mostrar_cancelacion
+)
 from utils.db_manager import (
     obtener_historial_ataques, obtener_estadisticas,
     obtener_logs, realizar_backup, restaurar_backup, listar_backups,
     obtener_ultimas_5_generadas,
-    obtener_ruta_backup_default, actualizar_ruta_backup_default
+    obtener_ruta_backup_default, actualizar_ruta_backup_default,
+    listar_credenciales
 )
 from utils.db_manager import fecha_hoy
+from datetime import datetime
 
 
 
@@ -32,8 +37,7 @@ def mostrar_historial():
             print(" " + ROJO + "[2]" + BLANCO + " Estadísticas globales")
             print(" " + ROJO + "[3]" + BLANCO + " Historial de contraseñas generadas")
             print(" " + ROJO + "[4]" + BLANCO + " Logs de acceso / sesiones")
-            print(" " + ROJO + "[5]" + BLANCO + " Crear backup")
-            print(" " + ROJO + "[6]" + BLANCO + " Restaurar backup")
+            print(" " + ROJO + "[5]" + BLANCO + " Auditoría local de bóveda")
             print(" " + ROJO + "[0]" + BLANCO + " Volver al menú principal\n")
 
             opcion = input(" Elige una opción: ").strip()
@@ -43,16 +47,16 @@ def mostrar_historial():
                 case "2": _ver_estadisticas()
                 case "3": _ver_historial_generadas()
                 case "4": _ver_logs()
-                case "5": _crear_backup()
-                case "6": _restaurar_backup()
+                case "5": _auditar_boveda()
                 case "0": break
                 case _:
                     print(ROJO + " Opción no válida.")
-                    input(" Pulsa Enter para continuar...")
+                    pausa()
 
         except KeyboardInterrupt:
-            print("\n\tSaliendo...")
-            sys.exit()
+            mostrar_cancelacion("al menú principal")
+            pausa()
+            return
 
 
 def _ver_historial_ataques():
@@ -92,7 +96,7 @@ def _ver_historial_ataques():
                   f"{fecha_legible}")
 
     print("\n" + BLANCO + " " + "─" * 85)
-    input("\n" + AZUL + "[*]" + BLANCO + " Pulsa Enter para volver al menú principal...")
+    pausa("Pulsa Enter para volver al menú principal...")
 
 
 def _ver_estadisticas():
@@ -118,7 +122,7 @@ def _ver_estadisticas():
         print(" " + CYAN + "Tiempo medio por ataque     " + BLANCO + f": {media_t:.4f}s")
         print(" " + CYAN + "Total de intentos           " + BLANCO + f": {s['total_intentos']:,}")
 
-    input("\n" + BLANCO + " Pulsa Enter para volver...")
+    pausa("Pulsa Enter para volver...")
 
 
 def _ver_historial_generadas():
@@ -127,18 +131,21 @@ def _ver_historial_generadas():
     """
     borrar_pantalla()
     imprimir_banner()
-    mostrar_categoria("Últimas Contraseñas Generadas")
+    mostrar_categoria("Últimas Generaciones")
 
-    registros = obtener_ultimas_5_generadas()
+    registros = obtener_ultimas_5_generadas(limite=10)
 
     if not registros:
-        print(ROJO + "\n No hay contraseñas generadas aún.")
+        print(ROJO + "\n No hay generaciones registradas aún.")
     else:
         print()
-        for i, (pwd, fecha) in enumerate(registros, 1):
-            print(" " + ROJO + f"[{i}]" + BLANCO + f" {pwd:<35} " + AMARILLO + f"{fecha}")
+        for i, registro in enumerate(registros, 1):
+            estado = "USADA" if registro["usada"] else "DISPONIBLE"
+            color = AMARILLO if registro["usada"] else VERDE
+            pwd = registro["contrasena"] if registro["recuperable"] and not registro["usada"] else "No disponible"
+            print(" " + ROJO + f"[{i}]" + BLANCO + f" {pwd:<35} " + color + f"{estado:<10}" + AMARILLO + f" {registro['fecha']}")
 
-    input("\n" + BLANCO + " Pulsa Enter para volver...")
+    pausa("Pulsa Enter para volver...")
 
 
 def _ver_logs():
@@ -161,7 +168,7 @@ def _ver_logs():
             plat_corta = (plataforma[:32] + "...") if plataforma and len(plataforma) > 35 else (plataforma or "—")
             print(" " + CYAN + f"{sesion:<10}" + color + f"{evento:<10}" + BLANCO + f"{plat_corta:<35} {fecha}")
 
-    input("\n" + BLANCO + " Pulsa Enter para volver...")
+    pausa("Pulsa Enter para volver...")
 
 
 def _validar_ruta(ruta):
@@ -221,7 +228,7 @@ def _pedir_ruta_valida():
 
 def _crear_backup():
     """
-    Crea un backup comprimido de la base de datos.
+    Crea un backup comprimido y cifrado de la base de datos.
     Permite al usuario elegir la ruta por defecto o una personalizada.
     """
     borrar_pantalla()
@@ -235,7 +242,7 @@ def _crear_backup():
         print(" " + BLANCO + "  Aún no has configurado dónde guardar las copias")
         print(" " + BLANCO + f"  de seguridad de tu base de datos.\n" )
         print(" " + CYAN + "  ¿Qué es esto?" + BLANCO + " Es la carpeta donde SecureYourPass")
-        print("  almacenará los backups comprimidos (.db.gz) para")
+        print("  almacenará los backups cifrados (.spbak) para")
         print(f"  que puedas restaurarlos si algo sale mal.\n")
         print(" " + BLANCO + "  Introduce una ruta absoluta de tu sistema:")
         print(" " + AMARILLO + "  Pulsa 0 en cualquier momento para cancelar." + BLANCO)
@@ -245,7 +252,7 @@ def _crear_backup():
             return
 
         actualizar_ruta_backup_default(ruta_default)
-        print("\n " + VERDE + "✔ Ruta por defecto guardada: " + BLANCO + ruta_default)
+        mostrar_exito("Ruta por defecto guardada: " + ruta_default)
 
     # Menú: usar ruta por defecto o personalizada
     print("\n" + BLANCO + " ¿Dónde deseas guardar el backup?\n")
@@ -267,7 +274,7 @@ def _crear_backup():
                 os.makedirs(ruta_dst)
             except Exception as e:
                 print(" " + ROJO + f"Error al acceder a la ruta por defecto: {e}")
-                input("\n" + BLANCO + " Pulsa Enter para volver...")
+                pausa("Pulsa Enter para volver...")
                 return
     elif eleccion == "2":
         print("\n" + BLANCO + " Introduce la ruta completa (0 para cancelar):")
@@ -279,26 +286,28 @@ def _crear_backup():
         nueva_ruta = _pedir_ruta_valida()
         if nueva_ruta is not None:
             actualizar_ruta_backup_default(nueva_ruta)
-            print("\n " + VERDE + "✔ Ruta por defecto actualizada: " + BLANCO + nueva_ruta)
-        input("\n" + BLANCO + " Pulsa Enter para volver...")
+            mostrar_exito("Ruta por defecto actualizada: " + nueva_ruta)
+        pausa("Pulsa Enter para volver...")
         return
     elif eleccion == "4":
         actualizar_ruta_backup_default(None)
-        print("\n " + VERDE + "✔ Ruta por defecto eliminada.")
-        input("\n" + BLANCO + " Pulsa Enter para volver...")
+        mostrar_exito("Ruta por defecto eliminada.")
+        pausa("Pulsa Enter para volver...")
         return
     else:
         print(ROJO + " Opción no válida.")
-        input("\n" + BLANCO + " Pulsa Enter para volver...")
+        pausa("Pulsa Enter para volver...")
         return
 
-    print("\n" + BLANCO + " Creando backup comprimido en " + CYAN + ruta_dst + BLANCO + " ...")
+    print("\n" + BLANCO + " Creando backup cifrado en " + CYAN + ruta_dst + BLANCO + " ...")
     info = realizar_backup(ruta_dst)
+    mostrar_exito("Backup cifrado creado correctamente.")
     print("\n " + VERDE + "Archivo  : " + BLANCO + f"{info['archivo']}")
-    print(" " + VERDE + "Hash     : " + BLANCO + f"{info['hash']}")
+    print(" " + VERDE + "Cifrado  : " + BLANCO + "Fernet autenticado")
+    print(" " + VERDE + "Hash     : " + BLANCO + f"{info['hash'][:16]}...")
     print(" " + VERDE + "Tamaño   : " + BLANCO + f"{info['tamaño_kb']} KB")
 
-    input("\n" + BLANCO + " Pulsa Enter para volver...")
+    pausa("Pulsa Enter para volver...")
 
 def _restaurar_backup():
     """
@@ -312,7 +321,7 @@ def _restaurar_backup():
 
     if not backups:
         print(ROJO + "\n No se encontraron backups en la base de datos.")
-        input("\n" + BLANCO + " Pulsa Enter para volver...")
+        pausa("Pulsa Enter para volver...")
         return
 
     print("\n " + BLANCO + "Backups disponibles:\n")
@@ -320,7 +329,9 @@ def _restaurar_backup():
         nombre = os.path.basename(b["ruta"])
         tamaño = b["tamano_kb"]
         fecha = b["fecha"]
-        print(" " + ROJO + f"[{i}]" + BLANCO + f" {nombre}  ({tamaño} KB) | {fecha}")
+        proteccion = VERDE + "CIFRADO" if b["cifrado"] else AMARILLO + "ANTIGUO SIN CIFRAR"
+        print(" " + ROJO + f"[{i}]" + BLANCO + f" {nombre}  ({tamaño} KB) | " +
+              proteccion + BLANCO + f" | {fecha}")
 
     print(" " + ROJO + "[0]" + BLANCO + " Cancelar\n")
 
@@ -335,12 +346,109 @@ def _restaurar_backup():
         confirmacion = input("\n" + AMARILLO + " ¿Seguro? Esto sobreescribirá la BD actual (s/n): " + BLANCO).strip().lower()
 
         if confirmacion == "s":
-            ok = restaurar_backup(ruta_archivo)
+            contrasena = pedir_password_con_mascara(
+                " Contraseña maestra con la que se creó el backup: "
+            )
+            ok = restaurar_backup(ruta_archivo, contrasena)
             if ok:
-                print(VERDE + "\n [+] Backup restaurado correctamente.")
+                mostrar_exito("Backup restaurado correctamente.")
             else:
-                print(ROJO + "\n [-] Error al restaurar el archivo.")
+                print(ROJO + "\n  [X] No se pudo restaurar. Revisa la contraseña o el archivo.")
     else:
         print(ROJO + " Opción no válida.")
 
-    input("\n" + BLANCO + " Pulsa Enter para volver...")
+    pausa("Pulsa Enter para volver...")
+
+def mostrar_backups():
+    """
+    Menú separado para copias de seguridad.
+    """
+    try:
+        while True:
+            borrar_pantalla()
+            imprimir_banner()
+            mostrar_categoria("Backups")
+            print("\n " + ROJO + "[1]" + BLANCO + " Crear backup cifrado")
+            print(" " + ROJO + "[2]" + BLANCO + " Restaurar backup")
+            print(" " + ROJO + "[0]" + BLANCO + " Volver al menú principal\n")
+
+            opcion = input(" Elige una opción: ").strip()
+            match opcion:
+                case "1": _crear_backup()
+                case "2": _restaurar_backup()
+                case "0": return
+                case _:
+                    print(ROJO + " Opción no válida.")
+                    pausa()
+    except KeyboardInterrupt:
+        mostrar_cancelacion("al menú principal")
+        pausa()
+        return
+
+def _auditar_boveda():
+    """
+    Revisa las credenciales guardadas sin enviar datos fuera del equipo.
+    """
+    borrar_pantalla()
+    imprimir_banner()
+    mostrar_categoria("Auditoría Local de Bóveda")
+
+    registros = listar_credenciales()
+    if not registros:
+        print(ROJO + "\n No hay credenciales para auditar.")
+        pausa("Pulsa Enter para volver...")
+        return
+
+    repetidas = {}
+    debiles = []
+    antiguas = []
+    ahora = datetime.now()
+
+    for id_db, sitio, usuario, password, fecha, carpeta in registros:
+        repetidas.setdefault(password, []).append((carpeta, sitio, usuario))
+
+        problemas = []
+        if len(password) < 12:
+            problemas.append("menos de 12 caracteres")
+        if not re.search(r"[A-ZÁÉÍÓÚÑÜ]", password):
+            problemas.append("sin mayúsculas")
+        if not re.search(r"[a-záéíóúüñ]", password):
+            problemas.append("sin minúsculas")
+        if not re.search(r"\d", password):
+            problemas.append("sin números")
+        if not re.search(r"\W", password):
+            problemas.append("sin símbolos")
+        if problemas:
+            debiles.append((carpeta, sitio, usuario, ", ".join(problemas)))
+
+        try:
+            fecha_dt = datetime.fromisoformat(str(fecha))
+            if (ahora - fecha_dt).days >= 180:
+                antiguas.append((carpeta, sitio, usuario, (ahora - fecha_dt).days))
+        except ValueError:
+            pass
+
+    repetidas = [items for items in repetidas.values() if len(items) > 1]
+
+    print("\n " + CYAN + "Credenciales revisadas" + BLANCO + f": {len(registros)}")
+    print(" " + CYAN + "Contraseñas repetidas " + BLANCO + f": {sum(len(g) for g in repetidas)}")
+    print(" " + CYAN + "Contraseñas débiles   " + BLANCO + f": {len(debiles)}")
+    print(" " + CYAN + "Credenciales antiguas " + BLANCO + f": {len(antiguas)}")
+
+    if repetidas:
+        print("\n " + ROJO + "Repetidas:" + BLANCO)
+        for grupo in repetidas:
+            sitios = ", ".join(f"{carpeta}/{sitio}/{usuario}" for carpeta, sitio, usuario in grupo)
+            print("  - " + sitios)
+
+    if debiles:
+        print("\n " + ROJO + "Débiles:" + BLANCO)
+        for carpeta, sitio, usuario, problemas in debiles[:10]:
+            print(f"  - {carpeta}/{sitio}/{usuario}: {problemas}")
+
+    if antiguas:
+        print("\n " + AMARILLO + "Antiguas (+180 días):" + BLANCO)
+        for carpeta, sitio, usuario, dias in antiguas[:10]:
+            print(f"  - {carpeta}/{sitio}/{usuario}: {dias} días")
+
+    pausa("Pulsa Enter para volver...")

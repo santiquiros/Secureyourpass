@@ -1,6 +1,0 @@
-REPORTE DE SEGURIDAD - SECUREYOURPASS
-======================================
-Contraseña analizada : perritos
-Estado de filtración : Vulnerable
-Veces encontrada     : 32920
-Tiempo de análisis   : 0.7951 seg

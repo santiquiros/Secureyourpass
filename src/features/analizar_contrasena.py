@@ -1,5 +1,5 @@
-import sys, re
-from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_creditos, elegir_opcion, mostrar_categoria, fecha_hoy
+import re
+from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_categoria, pausa, mostrar_cancelacion
 from colorama import Fore
 
 
@@ -55,7 +55,7 @@ def analizar_contrasena(contrasena):
             resultado["Recomendacion"].append("Añade al menos una letra minúscula")
 
         if re.search(r'\d', contrasena):
-            resultado["Simbolos"] = True
+            resultado["Numeros"] = True
             resultado["Nivel Seguridad"] += 1
         else:
             resultado["Recomendacion"].append("Incluye al menos un número")
@@ -67,7 +67,7 @@ def analizar_contrasena(contrasena):
             resultado["Recomendacion"].append("Añade otro símbolo especial (@, #, !, %, ...)")
 
         elif re.search(r'\W', contrasena) and len(re.findall(r'\W', contrasena)) > 1:
-            resultado["Símbolos"] = True
+            resultado["Simbolos"] = True
             resultado["Nivel Seguridad"] += 1
         else:
             resultado["Recomendacion"].append("Añade un símbolo especial (@, #, !, %, ...)")
@@ -92,9 +92,10 @@ def analizar_contrasena(contrasena):
             for r in resultado["Recomendacion"]:
                 print(" " + ROJO + "- " + BLANCO + r)
 
-        input("\n  Pulsa Enter para continuar...")
+        pausa()
 
     except KeyboardInterrupt:
-        print(f"\tSaliendo del programa")
-        sys.exit()
+        mostrar_cancelacion("al menú principal")
+        pausa()
+        return
 

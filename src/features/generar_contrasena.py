@@ -1,19 +1,25 @@
-from utils.pantalla import borrar_pantalla, imprimir_banner, mostrar_categoria, elegir_opcion, fecha_hoy
+import secrets
 from colorama import Fore
-import sys, random
-from utils.db_manager import obtener_config_db, actualizar_config_db, guardar_pass_generada, obtener_ultimas_5_generadas
+
+from utils.pantalla import (
+    borrar_pantalla, imprimir_banner, mostrar_categoria, elegir_opcion,
+    pausa, mostrar_menu, copiar_temporal, mostrar_cancelacion, mostrar_exito
+)
+from utils.db_manager import (
+    obtener_config_db, actualizar_config_db, guardar_pass_generada,
+    obtener_ultimas_5_generadas
+)
+
 
 ROJO = Fore.LIGHTRED_EX
 VERDE = Fore.LIGHTGREEN_EX
 BLANCO = Fore.WHITE
 AZUL = Fore.BLUE
 
-MINUSCULAS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s",
-            "t", "u", "v", "w", "x", "y", "z"]
-MAYUSCULAS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
-            "T", "U", "V", "W", "X", "Y", "Z"]
-NUMEROS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
-SIMBOLOS = ["!", "@", "#", "$", "%", "^", "&", "*"]
+MINUSCULAS = list("abcdefghijklmnopqrstuvwxyz")
+MAYUSCULAS = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+NUMEROS = list("0123456789")
+SIMBOLOS = list("!@#$%^&*")
 
 CONFIG_DEFAULT = {
     "longitud": 16,
@@ -24,60 +30,43 @@ CONFIG_DEFAULT = {
     "simbolo_fijo": None,
 }
 
+
 def menu_generar_contrasena():
     """
-    Muestra el menú principal de generación de contraseñas y gestiona la navegación.
+    Menú principal de generación de contraseñas.
     """
     try:
         while True:
-            borrar_pantalla()
-            imprimir_banner()
-            mostrar_categoria("Generar contraseña")
+            mostrar_menu("Generar contraseña", [
+                (1, "Generar contraseña automática"),
+                (2, "Aplicar normas personalizadas"),
+                (3, "Mostrar configuración actual"),
+                (4, "Restaurar configuración por defecto"),
+                (5, "Ver historial disponible"),
+            ], volver="Volver")
 
-            print("\n", ROJO + "[1]", Fore.WHITE + "Generar contraseña automática")
-            print(ROJO + " [2]", Fore.WHITE + "Aplicar normas personalizadas")
-            print(ROJO + " [3]", Fore.WHITE + "Mostrar configuración actual")
-            print(ROJO + " [4]", Fore.WHITE + "Restaurar configuración por defecto")
-            print(ROJO + " [5]", Fore.WHITE + "Ver historial (Últimas 5)")
-            print(ROJO + " [0]", Fore.WHITE + "Salir")
-
-            opcion = elegir_opcion(0,5)
+            opcion = elegir_opcion(0, 5)
             match opcion:
-                case 0:
-                    return
-                case 1:
-                    generar_contrasena()
-                case 2:
-                    aplicar_normas()
-                case 3:
-                    mostrar_configuracion()
-                case 4:
-                    restaurar_configuracion()
-                case 5:
-                    ver_historial_pantalla()
+                case 0: return
+                case 1: generar_contrasena()
+                case 2: aplicar_normas()
+                case 3: mostrar_configuracion()
+                case 4: restaurar_configuracion()
+                case 5: ver_historial_pantalla()
     except KeyboardInterrupt:
-        print(f"\tSaliendo del programa")
-        sys.exit()
+        mostrar_cancelacion("al menú principal")
+        pausa()
+        return
 
 
 def estado(valor):
-    """
-    Muestra el valor actual la clave del diccionario CONFIG
-    """
-    try:
-        config = obtener_config_db()
-        if config[valor]:
-            return VERDE + "[✓]" + BLANCO
-        else:
-            return ROJO + "[✗]" + BLANCO
-    except KeyboardInterrupt:
-        print(f"\tSaliendo del programa")
-        sys.exit()
+    config = obtener_config_db()
+    return VERDE + "[✓]" + BLANCO if config[valor] else ROJO + "[✗]" + BLANCO
 
 
 def aplicar_normas():
     """
-    Permite al usuario modificar las normas de seguridad de la contraseña desde un menú interactivo.
+    Permite modificar las normas de generación.
     """
     try:
         while True:
@@ -87,23 +76,22 @@ def aplicar_normas():
             mostrar_categoria("Normas de seguridad")
 
             print("\n " + ROJO + "[1]" + BLANCO + " Longitud mínima " + VERDE + str(config["longitud"]) + " caracteres" + BLANCO)
-            print(" "  + ROJO + "[2]" + BLANCO + " Mayúsculas "        + estado("mayusculas"))
-            print(" "  + ROJO + "[3]" + BLANCO + " Minúsculas "        + estado("minusculas"))
-            print(" "  + ROJO + "[4]" + BLANCO + " Números "           + estado("numeros"))
-            print(" "  + ROJO + "[5]" + BLANCO + " Símbolos "          + estado("simbolos"))
-            print(" "  + ROJO + "[6]" + BLANCO + " Símbolo obligatorio " + VERDE + str(config["simbolo_fijo"] or ROJO + "Ninguno") + BLANCO)
-            print(" "  + ROJO + "[0]" + BLANCO + " Volver")
+            print(" " + ROJO + "[2]" + BLANCO + " Mayúsculas " + estado("mayusculas"))
+            print(" " + ROJO + "[3]" + BLANCO + " Minúsculas " + estado("minusculas"))
+            print(" " + ROJO + "[4]" + BLANCO + " Números " + estado("numeros"))
+            print(" " + ROJO + "[5]" + BLANCO + " Símbolos " + estado("simbolos"))
+            print(" " + ROJO + "[6]" + BLANCO + " Símbolo obligatorio " + VERDE + str(config["simbolo_fijo"] or "Ninguno") + BLANCO)
+            print(" " + ROJO + "[0]" + BLANCO + " Volver")
 
             opcion = elegir_opcion(0, 6)
-
             match opcion:
                 case 1:
                     longitud = input("\n Nueva longitud [" + str(config["longitud"]) + "]: ").strip()
-                    if longitud.isdigit() and int(longitud) <= 128 and int(longitud) >= 8:
+                    if longitud.isdigit() and 8 <= int(longitud) <= 128:
                         config["longitud"] = int(longitud)
                     else:
                         print(ROJO + "\tError: La longitud debe ser un número entre 8 y 128." + BLANCO)
-                        input("\n  Pulsa Enter para continuar...")
+                        pausa()
                     actualizar_config_db(config)
                 case 2:
                     config["mayusculas"] = not config["mayusculas"]
@@ -125,78 +113,80 @@ def aplicar_normas():
                         config["simbolo_fijo"] = simbolo
                     else:
                         print(ROJO + "\tError: Debe ser un único símbolo válido." + BLANCO)
-                        input("\n  Pulsa Enter para continuar...")
+                        pausa()
                     actualizar_config_db(config)
                 case 0:
-                    break
-
+                    return
     except KeyboardInterrupt:
-        sys.exit()
+        mostrar_cancelacion()
+        pausa()
+        return
 
 
 def mostrar_configuracion():
-    """
-    Muestra por pantalla la configuración actual almacenada en la base de datos.
-    """
-    try:
-        borrar_pantalla()
-        imprimir_banner()
-        mostrar_categoria("Configuración actual")
-        config = obtener_config_db()
+    borrar_pantalla()
+    imprimir_banner()
+    mostrar_categoria("Configuración actual")
+    config = obtener_config_db()
 
-        def estado_check(clave):
-            return VERDE + "[✓]" + BLANCO if config[clave] else ROJO + "[✗]" + BLANCO
+    def estado_check(clave):
+        return VERDE + "[✓]" + BLANCO if config[clave] else ROJO + "[✗]" + BLANCO
 
-        print("\n " + BLANCO + "Longitud    : " + VERDE + str(config["longitud"]) + " caracteres" + BLANCO)
-        print(" " + BLANCO + "Mayúsculas  : " + estado_check("mayusculas"))
-        print(" " + BLANCO + "Minúsculas  : " + estado_check("minusculas"))
-        print(" " + BLANCO + "Números     : " + estado_check("numeros"))
-        print(" " + BLANCO + "Símbolos Asc : " + estado_check("simbolos"))
-        print(" " + BLANCO + "Símbolo fijo: " + VERDE + str(config["simbolo_fijo"] or "Ninguno") + BLANCO)
-
-        input("\n  Pulsa Enter para continuar...")
-    except KeyboardInterrupt:
-        sys.exit()
+    print("\n " + BLANCO + "Longitud    : " + VERDE + str(config["longitud"]) + " caracteres" + BLANCO)
+    print(" " + BLANCO + "Mayúsculas  : " + estado_check("mayusculas"))
+    print(" " + BLANCO + "Minúsculas  : " + estado_check("minusculas"))
+    print(" " + BLANCO + "Números     : " + estado_check("numeros"))
+    print(" " + BLANCO + "Símbolos    : " + estado_check("simbolos"))
+    print(" " + BLANCO + "Símbolo fijo: " + VERDE + str(config["simbolo_fijo"] or "Ninguno") + BLANCO)
+    pausa()
 
 
 def restaurar_configuracion():
-    """
-    Restablece la configuración a los valores por defecto y la guarda en la base de datos.
-    """
-    try:
-        actualizar_config_db(CONFIG_DEFAULT)
-
-        print(VERDE + "\n  ✔ Configuración restaurada a valores por defecto." + BLANCO)
-        input("\n  Pulsa Enter para continuar...")
-    except KeyboardInterrupt:
-        sys.exit()
+    actualizar_config_db(CONFIG_DEFAULT)
+    mostrar_exito("Configuración restaurada a valores por defecto.")
+    pausa()
 
 
 def ver_historial_pantalla():
     """
-    Muestra las últimas 5 contraseñas generadas almacenadas en la base de datos.
+    Muestra contraseñas generadas aún disponibles.
     """
-    borrar_pantalla()
-    imprimir_banner()
-    mostrar_categoria("Historial: Últimas 5 contraseñas")
+    while True:
+        borrar_pantalla()
+        imprimir_banner()
+        mostrar_categoria("Historial: contraseñas disponibles")
 
-    historial = obtener_ultimas_5_generadas()
+        historial = obtener_ultimas_5_generadas(limite=10, solo_disponibles=True)
+        historial = [registro for registro in historial if registro["recuperable"]]
 
-    if not historial:
-        print("\n  No hay contraseñas en el historial.")
-    else:
-        print("")
+        if not historial:
+            print("\n  No hay contraseñas disponibles en el historial.")
+            pausa()
+            return
+
         for i, registro in enumerate(historial, 1):
-            pwd = registro[0]
-            fecha = registro[1]
-            print(ROJO + f" [{i}]" + BLANCO + f" {pwd:<30}" + AZUL + f" ({fecha})" + BLANCO)
+            print(ROJO + f" [{i}]" + BLANCO + f" {registro['contrasena']:<32}" + AZUL + f" ({registro['fecha']})" + BLANCO)
+        print(ROJO + " [0]" + BLANCO + " Volver")
 
-    input("\n  Pulsa Enter para volver...")
+        try:
+            seleccion = int(input("\n  Selecciona una contraseña: ").strip())
+        except ValueError:
+            print(ROJO + "  Introduce un número válido." + BLANCO)
+            pausa()
+            continue
+
+        if seleccion == 0:
+            return
+        if 1 <= seleccion <= len(historial):
+            _acciones_password_generada(historial[seleccion - 1])
+        else:
+            print(ROJO + "  Número fuera de rango." + BLANCO)
+            pausa()
 
 
 def generar_contrasena():
     """
-    Genera una contraseña aleatoria según la configuración activa y la guarda en la base de datos.
+    Genera una contraseña segura y la guarda cifrada en historial.
     """
     try:
         borrar_pantalla()
@@ -204,30 +194,74 @@ def generar_contrasena():
         mostrar_categoria("Generar contraseña")
 
         config = obtener_config_db()
-        lista = []
-        if config["mayusculas"]: lista.extend(MAYUSCULAS)
-        if config["minusculas"]: lista.extend(MINUSCULAS)
-        if config["numeros"]: lista.extend(NUMEROS)
-        if config["simbolos"]: lista.extend(SIMBOLOS)
+        grupos = []
+        if config["mayusculas"]: grupos.append(MAYUSCULAS)
+        if config["minusculas"]: grupos.append(MINUSCULAS)
+        if config["numeros"]: grupos.append(NUMEROS)
+        if config["simbolos"]: grupos.append(SIMBOLOS)
 
+        lista = [caracter for grupo in grupos for caracter in grupo]
         if not lista:
             print(ROJO + "\n  Error: No hay caracteres seleccionados en la configuración." + BLANCO)
-            input("\n  Pulsa Enter para continuar...")
+            pausa()
             return
 
         longitud = config["longitud"]
         if config["simbolo_fijo"]:
             longitud -= len(config["simbolo_fijo"])
 
-        contrasena = "".join(random.choice(lista) for c in range(longitud))
+        if longitud < len(grupos):
+            print(ROJO + "\n  Error: La longitud no permite incluir todos los tipos seleccionados." + BLANCO)
+            pausa()
+            return
+
+        caracteres = [secrets.choice(grupo) for grupo in grupos]
+        caracteres.extend(secrets.choice(lista) for _ in range(longitud - len(caracteres)))
+        secrets.SystemRandom().shuffle(caracteres)
+        contrasena = "".join(caracteres)
 
         if config["simbolo_fijo"]:
             contrasena += str(config["simbolo_fijo"])
-        
+
         guardar_pass_generada(contrasena)
 
         print(VERDE + "\n  [+] " + BLANCO + contrasena)
-        input("\n  Pulsa Enter para continuar...")
+        print(AZUL + "  [i] " + BLANCO + "Queda guardada cifrada en el historial hasta que la uses.")
+        if input("\n  ¿Copiar al portapapeles durante 15 segundos? [s/N]: ").strip().lower() == "s":
+            copiar_temporal(contrasena)
+        pausa()
+    except RuntimeError as re:
+        print(ROJO + f"\n  [!] Error de bóveda: {re}" + BLANCO)
+        print(AZUL + "  [i] Para guardar la contraseña cifrada debes abrir la bóveda." + BLANCO)
+        pausa()
+        return
     except KeyboardInterrupt:
-        sys.exit()
+        mostrar_cancelacion()
+        pausa()
+        return
 
+
+def _acciones_password_generada(registro):
+    """
+    Permite copiar o usar una contraseña generada.
+    """
+    while True:
+        borrar_pantalla()
+        imprimir_banner()
+        mostrar_categoria("Contraseña generada")
+        print(VERDE + f"\n  {registro['contrasena']}" + BLANCO)
+        print(AZUL + f"  Generada: {registro['fecha']}" + BLANCO)
+        print("\n " + ROJO + "[1]" + BLANCO + " Copiar al portapapeles")
+        print(" " + ROJO + "[2]" + BLANCO + " Usar para crear credencial")
+        print(" " + ROJO + "[0]" + BLANCO + " Volver\n")
+
+        opcion = elegir_opcion(0, 2)
+        if opcion == 0:
+            return
+        if opcion == 1:
+            copiar_temporal(registro["contrasena"])
+            pausa()
+        elif opcion == 2:
+            from features.gestionar_contrasenas import crear_entrada
+            if crear_entrada(registro["contrasena"], registro["id"]):
+                return
