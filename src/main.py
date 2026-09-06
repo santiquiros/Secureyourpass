@@ -71,7 +71,7 @@ def main():
                 case 6:
                     mostrar_historial()
                 case 7:
-                    webbrowser.open("https://github.com/iesgrancapitan-opt-2asir/proyecto-final-saulruizplaza-1")
+                    webbrowser.open("https://github.com/santiquiros/SecureYourPass")
         except RuntimeError as re:
             print(Fore.LIGHTRED_EX + f"\n\tError de bóveda: {re}" + Fore.WHITE)
             input("\n  Pulsa Enter para volver al menú principal...")
