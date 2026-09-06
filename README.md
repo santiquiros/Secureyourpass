@@ -1,123 +1,102 @@
 <div align="center">
 
-![SecureYourPass Banner](img/WhatsApp%20Image%202026-08-27%20at%2018.50.22.jpeg)
+![SecureYourPass Banner](img/banner.png)
 
 # 🛡️ SecureYourPass
 
-**Gestión y auditoría de contraseñas desde la terminal — fácil, rápido y seguro.**
+**Un gestor de contraseñas pensado para quienes prefieren la terminal, pero también quieren una experiencia sencilla y clara.**
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-0ea5e9?style=flat-square)]()
+[![License](https://img.shields.io/badge/Licencia-MIT-22c55e?style=flat-square)](LICENSE)
+![Platform](https://img.shields.io/badge/Plataformas-Windows%20%7C%20Linux-0ea5e9?style=flat-square)
+![Interface](https://img.shields.io/badge/Interfaz-CLI-e11d48?style=flat-square)
 
 </div>
 
 ---
 
-## 📌 ¿Qué es SecureYourPass?
+## 📌 Sobre el proyecto
 
-La primera línea de defensa en ciberseguridad es una contraseña robusta. Sin embargo, la mayoría de gestores de contraseñas en CLI resultan complejos para quienes no están familiarizados con su sintaxis.
+**SecureYourPass** nació con una idea sencilla: utilizar un gestor de contraseñas desde la terminal no debería significar aprender una colección de comandos complicados.
 
-**SecureYourPass** es una herramienta interactiva escrita en Python que permite a cualquier usuario —desde administradores de sistemas hasta usuarios domésticos— **analizar, auditar y gestionar sus contraseñas de forma segura**, todo desde la terminal y sin necesidad de memorizar ningún comando.
+Por eso hemos creado una aplicación guiada mediante menús, pensada para guardar credenciales, generar contraseñas seguras y revisar posibles problemas de seguridad sin salir de la terminal.
 
----
+El proyecto está desarrollado en Python y combina una interfaz accesible con funciones de cifrado, auditoría, historial y copias de seguridad.
 
-## 🎬 Demostración en acción
+## 🎬 Demostración
+
+Esta demostración enseña el funcionamiento general de SecureYourPass en aproximadamente un minuto:
 
 <p align="center">
-  <img src="img/Secureyourpass.gif" width="100%" alt="Demostración SecureYourPass">
+  <img src="img/Secureyourpass.gif" width="900" alt="Demostración de SecureYourPass">
 </p>
 
----
+## ✨ ¿Qué puedes hacer?
 
-## ✨ Funcionalidades principales
+- 🔐 **Guardar credenciales en una bóveda local**, protegida mediante una contraseña maestra.
+- 📁 **Organizar las credenciales por carpetas** y buscarlas por página web, usuario o categoría.
+- 📋 **Copiar contraseñas al portapapeles** y eliminarlas automáticamente después de 15 segundos.
+- 🎲 **Generar contraseñas seguras** ajustando su longitud y los tipos de caracteres utilizados.
+- 🕘 **Consultar el historial de contraseñas generadas** y utilizarlas directamente para crear nuevas credenciales.
+- 🔍 **Analizar la fortaleza de una contraseña** y recibir recomendaciones fáciles de entender.
+- 🌐 **Comprobar si una contraseña aparece en filtraciones conocidas** mediante Have I Been Pwned.
+- 📊 **Auditar la bóveda** para localizar contraseñas débiles, repetidas o antiguas.
+- 📄 **Exportar informes** en formatos `TXT`, `JSON`, `XML` y `PDF`.
+- 💾 **Crear y restaurar backups cifrados** con extensión `.spbak`.
 
-### 🔍 Análisis estructural de contraseñas
-Detecta debilidades en cualquier contraseña proporcionada: longitud insuficiente, ausencia de caracteres especiales, patrones predecibles, repeticiones y más.
+## 🛡️ Seguridad y privacidad
 
-### 💡 Recomendaciones de mejora personalizadas
-Genera sugerencias concretas y accionables para reforzar cada contraseña analizada. La concienciación es la mejor prevención ante ataques cibernéticos.
+La bóveda se guarda en el propio equipo utilizando SQLite. Las credenciales y las contraseñas recuperables se protegen mediante **cifrado autenticado Fernet**, con una clave derivada de la contraseña maestra mediante **PBKDF2-HMAC-SHA256**.
 
-### 💥 Simulación de ataque (Have I Been Pwned / Fuerza bruta)
-Prueba la resistencia de tu contraseña consultando bases de datos reales de filtraciones y simulando técnicas de fuerza bruta.
+La contraseña maestra no se almacena en texto plano y los backups también permanecen cifrados. Al consultar filtraciones, SecureYourPass utiliza el sistema de **k-anonimato** de Have I Been Pwned: la contraseña completa y su hash completo nunca se envían al servicio.
 
-### 🔐 Bóveda de credenciales local
-Almacenamiento seguro de credenciales protegido por una contraseña maestra y cifrado **AES-256**.
-
-### 📄 Exportación en múltiples formatos
-Exporta los resultados de auditoría y análisis en distintos formatos: `JSON`, `TXT`, `XML` y `PDF`.
-
----
+> Guarda bien tu contraseña maestra. SecureYourPass no incluye mecanismos para recuperarla.
 
 ## 🚀 Instalación
 
-### Requisitos previos
-- Python **3.8** o superior
-- `pip` actualizado
+Necesitas **Python 3.8 o superior** y `pip`.
 
-### Pasos
-
-**1. Clona el repositorio:**
 ```bash
-git clone https://github.com/santiquiros/Secureyourpass
-cd Secureyourpass
+git clone https://github.com/santiquiros/SecureYourPass.git
+cd SecureYourPass
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-**2. Instala las dependencias:**
-```bash
-pip install -r requirements.txt
-```
-
-**3. Registra el comando ejecutable `secureyourpass`:**
-```bash
-pip install -e .
-```
-
-> **Nota:** El paso 3 registra el comando `secureyourpass` en tu sistema para que puedas lanzar la herramienta desde cualquier terminal sin necesidad de estar situado dentro de la carpeta del proyecto.
-
----
-
-## ▶️ Uso
-
-Lanza la interfaz interactiva desde cualquier terminal con el comando:
+La última orden registra SecureYourPass como un comando del sistema. Después podrás abrirlo desde cualquier terminal escribiendo:
 
 ```bash
 secureyourpass
 ```
 
-El programa te guiará paso a paso mediante un menú interactivo:
+En la primera ejecución, la aplicación te pedirá que crees la contraseña maestra de la bóveda. A partir de ahí, los menús te guiarán paso a paso.
 
-```
-╔══════════════════════════════════════╗
-║       SECUREYOURPASS  v1.0           ║
-╠══════════════════════════════════════╣
-║  [1] Gestionar contraseñas           ║
-║  [2] Analizar contraseña             ║
-║  [3] Simular ataque de contraseña    ║
-║  [4] Generar contraseña segura       ║
-║  [5] Comprobar estado de red         ║
-║  [6] Historial                       ║
-║  [7] Créditos                        ║
-║  [0] Salir                           ║
-╚══════════════════════════════════════╝
-```
+## 🧰 Tecnologías utilizadas
 
----
+`Python` · `SQLite` · `Cryptography` · `Fernet` · `Colorama` · `Pyperclip` · `Requests` · `ReportLab`
 
-## 🛡️ Seguridad y privacidad
+## 💻 Compatibilidad
 
-- **Todo el procesamiento es local.** Ninguna contraseña o credencial almacenada se envía a servidores externos.
-- Las contraseñas en la bóveda se cifran usando **AES-256**.
-- La contraseña maestra nunca se almacena en texto plano.
+SecureYourPass está preparado para ejecutarse desde terminal en:
 
----
+- **Windows**
+- **Linux**
+
+## 👥 Autores
+
+SecureYourPass ha sido desarrollado conjuntamente por:
+
+- [Santiago Quirós Arenas](https://github.com/santiquiros)
+- [Saúl Ruiz Plaza](https://github.com/saulruizplaza)
 
 ## 📄 Licencia
 
-Este proyecto está bajo la licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más información.
+Este proyecto se distribuye bajo la licencia **MIT**. Puedes consultar todos los detalles en el archivo [LICENSE](LICENSE).
+
+---
 
 <div align="center">
 
-Hecho con ❤️ para la comunidad de ciberseguridad
+**Un proyecto creado para aprender, practicar y hacer que la seguridad en la terminal resulte más cercana.**
 
 </div>
